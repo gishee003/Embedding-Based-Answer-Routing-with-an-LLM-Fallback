@@ -1,0 +1,17 @@
+fastapi==0.115.0
+uvicorn==0.30.6
+sqlalchemy==2.0.36
+psycopg2-binary==2.9.10
+pgvector==0.3.6
+sentence-transformers==3.3.1
+numpy==1.26.4
+python-dotenv==1.0.1
+pydantic==2.9.2
+
+# Used directly by embedder.py and reranker.py (bypassing sentence-transformers'
+# wrappers — see the comment at the top of embedder.py for why).
+torch==2.14.0
+transformers==5.17.0
+
+# Used by llm_classifier.py for the cache-miss LLM fallback (Phase A).
+anthropic==1.7.0

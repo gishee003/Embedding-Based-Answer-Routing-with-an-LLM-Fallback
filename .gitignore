@@ -1,0 +1,20 @@
+# Secrets: real API key and database password live here
+.env
+backend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Local-only project notes (not published)
+Adaptive_Viva_System_Design.pdf
+COMMANDS.txt
+NEXT_STEPS.html

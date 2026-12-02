@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adaptive Viva System — Binary Search</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #080c14;
+      --surface: #0f1624;
+      --surface2: #141c2e;
+      --surface3: #1a2540;
+      --border: rgba(99,130,255,0.15);
+      --border-bright: rgba(99,130,255,0.4);
+      --accent: #6382ff;
+      --accent2: #a78bfa;
+      --accent3: #34d399;
+      --danger: #f87171;
+      --warning: #fbbf24;
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+      --glow: 0 0 40px rgba(99,130,255,0.12);
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background mesh */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 20%, rgba(99,130,255,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(167,139,250,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Layout ─────────────────────────────────── */
+    .app {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: 64px 1fr;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────── */
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 28px;
+      background: rgba(15,22,36,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+
+    .server-status {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: none;
+    }
+
+    .status-dot.online {
+      background: var(--accent3);
+      animation: pulse-dot 2s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(52,211,153,0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(52,211,153,0); }
+    }
+
+    .header-tabs {
+      display: flex;
+      gap: 4px;
+      margin-left: 32px;
+    }
+
+    .header-tab {
+      padding: 6px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: all 0.2s;
+    }
+
+    .header-tab:hover { color: var(--text); background: var(--surface3); }
+    .header-tab.active { color: var(--accent); background: rgba(99,130,255,0.1); }
+
+    /* ── Sidebar ─────────────────────────────────── */
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sidebar-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 12px 8px 4px;
+    }
+
+    .sidebar-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-dim);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      transition: all 0.15s;
+    }
+
+    .sidebar-btn:hover { background: var(--surface3); color: var(--text); }
+    .sidebar-btn.active { background: rgba(99,130,255,0.12); color: var(--accent); }
+
+    .sidebar-btn .icon {
+      font-size: 15px;
+      width: 22px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .depth-badge {
+      margin-left: auto;
+      font-size: 10px;
+      background: var(--surface3);
+      color: var(--text-muted);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+
+    /* ── Main ─────────────────────────────────── */
+    main {
+      overflow-y: auto;
+      padding: 28px 32px;
+    }
+
+    /* ── Cards ─────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--glow);
+    }
+
+    .card + .card { margin-top: 20px; }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    /* ── Viva Panel ─────────────────────────────── */
+    .question-box {
+      background: linear-gradient(135deg, rgba(99,130,255,0.08), rgba(167,139,250,0.05));
+      border: 1px solid rgba(99,130,255,0.25);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .question-box::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 2px 2px 0 0;
+    }
+
+    .question-meta {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 99px;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-depth { background: rgba(99,130,255,0.15); color: var(--accent); }
+    .badge-diff { background: rgba(167,139,250,0.15); color: var(--accent2); }
+    .badge-clusters { background: rgba(52,211,153,0.15); color: var(--accent3); }
+    .badge-leaf { background: rgba(248,113,113,0.15); color: var(--danger); }
+    .badge-id { background: var(--surface3); color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 10px; }
+    .badge-cat-correct { background: rgba(52,211,153,0.15); color: var(--accent3); }
+    .badge-cat-partial { background: rgba(251,191,36,0.15); color: var(--warning); }
+    .badge-cat-wrong { background: rgba(248,113,113,0.15); color: var(--danger); }
+    .badge-cat-unknown { background: var(--surface3); color: var(--text-muted); }
+
+    /* ── Category classification banner ─────────────────────────── */
+    .classification-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .classification-banner.cat-correct { background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); color: var(--accent3); }
+    .classification-banner.cat-partial { background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.3); color: var(--warning); }
+    .classification-banner.cat-wrong { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: var(--danger); }
+    .classification-banner.cat-unclear { background: rgba(148,163,184,0.1); border: 1px solid rgba(148,163,184,0.3); color: var(--text-muted); }
+
+    .classification-sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .score-cat-tag {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .question-text {
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    /* ── Answer Area ─────────────────────────────── */
+    .answer-area {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 130px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 14px 16px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus { border-color: var(--border-bright); }
+    textarea::placeholder { color: var(--text-muted); }
+
+    .answer-controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 10px 22px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #5b6fd6);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(99,130,255,0.3);
+    }
+
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(99,130,255,0.45); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      background: var(--surface2);
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover { background: var(--surface3); color: var(--text); }
+
+    .btn-danger {
+      background: rgba(248,113,113,0.12);
+      color: var(--danger);
+      border: 1px solid rgba(248,113,113,0.25);
+    }
+
+    .btn-danger:hover { background: rgba(248,113,113,0.2); }
+
+    .threshold-info {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ── Results Panel ─────────────────────────────── */
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+      animation: slide-up 0.3s ease;
+    }
+
+    @keyframes slide-up {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .routing-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 20px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .routing-banner.hit {
+      background: rgba(52,211,153,0.1);
+      border: 1px solid rgba(52,211,153,0.3);
+      color: var(--accent3);
+    }
+
+    .routing-banner.miss {
+      background: rgba(248,113,113,0.1);
+      border: 1px solid rgba(248,113,113,0.3);
+      color: var(--danger);
+    }
+
+    .routing-banner.leaf {
+      background: rgba(167,139,250,0.1);
+      border: 1px solid rgba(167,139,250,0.3);
+      color: var(--accent2);
+    }
+
+    /* ── Cluster Score Bars ─────────────────────────── */
+    .scores-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: 1fr 90px;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .score-label-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .score-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-dim);
+      line-height: 1.3;
+    }
+
+    .score-label.is-best { color: var(--text); }
+
+    .score-bar-wrap {
+      height: 6px;
+      background: var(--surface3);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .score-bar {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.6s cubic-bezier(0.25,1,0.5,1);
+      background: var(--accent);
+    }
+
+    .score-bar.is-best { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .score-bar.below-threshold { background: var(--surface3); opacity: 0.5; }
+
+    .score-num-wrap {
+      text-align: right;
+    }
+
+    .score-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .score-num.is-best { color: var(--accent); }
+
+    .score-num.high { color: var(--accent3); }
+    .score-num.medium { color: var(--warning); }
+    .score-num.low { color: var(--danger); }
+
+    .best-badge {
+      font-size: 10px;
+      background: rgba(99,130,255,0.2);
+      color: var(--accent);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .threshold-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .threshold-line::before, .threshold-line::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(248,113,113,0.3);
+    }
+
+    /* ── Next Question ─────────────────────────────── */
+    .next-q-card {
+      background: linear-gradient(135deg, rgba(99,130,255,0.06), rgba(167,139,250,0.04));
+      border: 1px solid rgba(99,130,255,0.2);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-top: 16px;
+    }
+
+    .next-q-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .next-q-text {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .btn-continue {
+      margin-top: 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: none;
+      padding: 10px 22px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-continue:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(99,130,255,0.4); }
+
+    /* ── LLM Classification (Phase A, real call) ─────── */
+    .llm-result {
+      background: linear-gradient(135deg, rgba(167,139,250,0.08), rgba(99,130,255,0.04));
+      border: 1px solid rgba(167,139,250,0.25);
+      border-radius: var(--radius-sm);
+      padding: 18px 20px;
+      margin-top: 12px;
+    }
+
+    .llm-result-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent2);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .llm-result-feedback {
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.5;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: var(--surface2);
+      border-radius: 8px;
+    }
+
+    .llm-result-detail {
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.6;
+      margin-bottom: 4px;
+    }
+
+    .llm-result-detail b { color: var(--text); }
+
+    .llm-result-reasoning {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .llm-result-reasoning b { color: var(--text-dim); }
+
+    .llm-result-note {
+      font-size: 10px;
+      color: var(--warning);
+      margin-top: 10px;
+    }
+
+    /* ── LLM Stub ─────────────────────────────────── */
+    .llm-stub {
+      background: rgba(251,191,36,0.07);
+      border: 1px solid rgba(251,191,36,0.2);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-top: 12px;
+    }
+
+    .llm-stub-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--warning);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .llm-prompt {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* ── DB Viewer ─────────────────────────────────── */
+    #dbView { display: none; }
+    #dbView.active { display: block; }
+    #vivaView { display: block; }
+    #vivaView.hidden { display: none; }
+
+    .db-controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .db-btn {
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-dim);
+      transition: all 0.15s;
+    }
+
+    .db-btn:hover { background: var(--surface3); color: var(--text); }
+    .db-btn.active { background: rgba(99,130,255,0.12); border-color: rgba(99,130,255,0.3); color: var(--accent); }
+
+    .json-output {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--text-dim);
+      overflow-x: auto;
+      max-height: 600px;
+      overflow-y: auto;
+      white-space: pre;
+    }
+
+    .json-key { color: #93c5fd; }
+    .json-str { color: #86efac; }
+    .json-num { color: #fbbf24; }
+    .json-bool { color: #f87171; }
+    .json-null { color: #94a3b8; }
+
+    /* ── Test Answers Panel ─────────────────────────── */
+    #testView { display: none; }
+    #testView.active { display: block; }
+
+    .test-answers-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .test-answer-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .test-answer-card:hover {
+      border-color: var(--border-bright);
+      background: var(--surface3);
+      transform: translateY(-1px);
+    }
+
+    .test-answer-cat {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .test-answer-cat.correct { color: var(--accent3); }
+    .test-answer-cat.partial { color: var(--warning); }
+    .test-answer-cat.wrong { color: var(--danger); }
+
+    .test-answer-expected {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-style: italic;
+    }
+
+    .test-answer-text {
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    .test-use-btn {
+      margin-top: 12px;
+      padding: 7px 14px;
+      background: rgba(99,130,255,0.12);
+      border: 1px solid rgba(99,130,255,0.25);
+      border-radius: var(--radius-sm);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .test-use-btn:hover { background: rgba(99,130,255,0.22); }
+
+    /* ── Path History ─────────────────────────────── */
+    .path-history {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .path-node {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      color: var(--text-muted);
+    }
+
+    .path-node.current {
+      background: rgba(99,130,255,0.12);
+      border-color: rgba(99,130,255,0.3);
+      color: var(--accent);
+    }
+
+    .path-arrow { color: var(--text-muted); font-size: 12px; }
+
+    /* ── Loading ─────────────────────────────────── */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid rgba(99,130,255,0.3);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-msg {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+      padding: 20px 0;
+    }
+
+    /* ── Error ─────────────────────────────────── */
+    .error-msg {
+      background: rgba(248,113,113,0.08);
+      border: 1px solid rgba(248,113,113,0.25);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      font-size: 13px;
+      color: var(--danger);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    /* ── Tree Visualiser (graph) ─────────────────── */
+    .tree-graph-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .tree-legend {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tree-zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tree-graph-viewport {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: auto;
+      max-height: 640px;
+      padding: 32px;
+    }
+
+    .tree-graph-canvas {
+      position: relative;
+      transform-origin: top left;
+      transition: transform 0.15s ease;
+    }
+
+    .tree-edges-svg {
+      position: absolute;
+      top: 0; left: 0;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .tree-edge {
+      stroke-width: 1.6;
+      stroke-opacity: 0.35;
+      transition: stroke-opacity 0.15s, stroke-width 0.15s;
+    }
+
+    .tree-edge.active { stroke-opacity: 0.95; stroke-width: 2.6; }
+    .tree-edge.dim { stroke-opacity: 0.08; }
+
+    .tree-node {
+      position: absolute;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tree-node:hover { border-color: var(--border-bright); transform: translateY(-1px); }
+    .tree-node.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(99,130,255,0.35); }
+    .tree-node.dim { opacity: 0.3; }
+
+    .tree-node.is-root { background: linear-gradient(135deg, rgba(99,130,255,0.1), var(--surface2)); }
+    .tree-node.is-leaf { border-style: dashed; }
+
+    .tree-node-top {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .tree-node-q {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-dim);
+      line-height: 1.35;
+      flex: 1;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .tree-node-foot {
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .tree-detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-top: 20px;
+    }
+
+    .tree-detail-clusters-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .tree-detail-cluster {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+    }
+
+    .tree-detail-cluster.cat-correct { border-left-color: var(--accent3); }
+    .tree-detail-cluster.cat-partial { border-left-color: var(--warning); }
+    .tree-detail-cluster.cat-wrong { border-left-color: var(--danger); }
+
+    .tree-detail-cluster-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .tree-detail-cluster-next {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .tree-detail-cluster-hits {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* ── Scrollbar ─────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-bright); }
+
+    /* ── Responsive ─────────────────────────────── */
+    @media (max-width: 768px) {
+      .app { grid-template-columns: 1fr; }
+      aside { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🎓</div>
+      Adaptive Viva System
+    </div>
+    <div class="header-tabs">
+      <button class="header-tab active" onclick="switchTab('viva')">Viva</button>
+      <button class="header-tab" onclick="switchTab('test')">Test Answers</button>
+      <button class="header-tab" onclick="switchTab('db')">Database</button>
+      <button class="header-tab" onclick="switchTab('tree')">Tree View</button>
+    </div>
+    <div class="server-status">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Connecting…</span>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="sidebar-label">Navigation</div>
+    <button class="sidebar-btn active" onclick="switchTab('viva')">
+      <span class="icon">🎯</span> Interactive Viva
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('test')">
+      <span class="icon">🧪</span> Test Answers
+    </button>
+
+    <div class="sidebar-label">Database</div>
+    <button class="sidebar-btn" onclick="switchTab('db'); loadDb('questions')">
+      <span class="icon">📋</span> All Questions
+      <span class="depth-badge" id="qCount">—</span>
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('db'); loadDb('clusters')">
+      <span class="icon">🔗</span> Answer Clusters
+      <span class="depth-badge" id="cCount">—</span>
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('db'); loadDb('categories')">
+      <span class="icon">🏷️</span> Categories
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('db'); loadDb('phrasings')">
+      <span class="icon">📇</span> Phrasings
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('tree')">
+      <span class="icon">🌳</span> Tree View
+    </button>
+
+    <div class="sidebar-label">Depth Filter</div>
+    <button class="sidebar-btn" onclick="switchTab('db'); loadDb('depth', 0)">
+      <span class="icon">0️⃣</span> Depth 0 — Root
+      <span class="depth-badge">1</span>
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('db'); loadDb('depth', 1)">
+      <span class="icon">1️⃣</span> Depth 1
+      <span class="depth-badge">5</span>
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('db'); loadDb('depth', 2)">
+      <span class="icon">2️⃣</span> Depth 2
+      <span class="depth-badge">5</span>
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('db'); loadDb('depth', 3)">
+      <span class="icon">3️⃣</span> Depth 3 — Leaf
+      <span class="depth-badge">4</span>
+    </button>
+
+    <div class="sidebar-label">Info</div>
+    <button class="sidebar-btn" onclick="switchTab('db'); loadDb('raw', '/tables')">
+      <span class="icon">ℹ️</span> Tables Info
+    </button>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- ══════ VIVA VIEW ══════ -->
+    <div id="vivaView">
+      <div class="path-history" id="pathHistory">
+        <div class="path-node current" id="pathStart">Depth 0</div>
+      </div>
+
+      <!-- Question Box -->
+      <div class="question-box" id="questionBox">
+        <div class="loading-msg">
+          <div class="spinner"></div>
+          Loading question from server…
+        </div>
+      </div>
+
+      <!-- Answer Area -->
+      <div class="answer-area" id="answerArea" style="display:none">
+        <div class="card-title">Your Answer</div>
+        <textarea id="answerInput" placeholder="Type your answer here… Be as detailed as you can. The system will match it against semantic understanding clusters." rows="5"></textarea>
+        <div class="answer-controls">
+          <button class="btn btn-primary" id="submitBtn" onclick="submitAnswer()">
+            <span>⚡</span> Submit Answer
+          </button>
+          <button class="btn btn-ghost" onclick="clearAnswer()">Clear</button>
+          <div class="threshold-info">
+            Similarity threshold: <strong id="thresholdDisplay">0.65</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="resultsArea"></div>
+
+      <!-- Restart -->
+      <div id="restartArea" style="display:none; margin-top:16px;">
+        <button class="btn btn-danger" onclick="restartViva()">🔄 Restart Viva from Root</button>
+      </div>
+    </div>
+
+    <!-- ══════ TEST ANSWERS VIEW ══════ -->
+    <div id="testView">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">Test Answers — Binary Search Root Question</div>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.6;">
+          Click <strong style="color:var(--accent)">Use this answer</strong> on any card below to auto-fill it into the Viva tab and see how the embedding similarity scoring routes it.
+          You have 1 correct, 2 partially correct, and 3 wrong answers to test all 5 cluster categories.
+        </p>
+      </div>
+      <div class="test-answers-grid" id="testAnswersGrid">
+        <div class="loading-msg"><div class="spinner"></div>Loading test answers…</div>
+      </div>
+    </div>
+
+    <!-- ══════ DB VIEW ══════ -->
+    <div id="dbView">
+      <div class="db-controls">
+        <button class="db-btn" onclick="loadDb('questions')">All Questions (15)</button>
+        <button class="db-btn" onclick="loadDb('clusters')">All Clusters (75)</button>
+        <button class="db-btn" onclick="loadDb('categories')">Categories</button>
+        <button class="db-btn" onclick="loadDb('phrasings')">Phrasings</button>
+        <button class="db-btn" onclick="loadDb('depth',0)">Depth 0</button>
+        <button class="db-btn" onclick="loadDb('depth',1)">Depth 1</button>
+        <button class="db-btn" onclick="loadDb('depth',2)">Depth 2</button>
+        <button class="db-btn" onclick="loadDb('depth',3)">Depth 3</button>
+        <button class="db-btn" onclick="loadDb('raw','/tables')">Tables Info</button>
+      </div>
+      <div class="card">
+        <div class="card-title" id="dbViewTitle">Database</div>
+        <div id="dbContent">
+          <div class="loading-msg"><div class="spinner"></div>Select a view…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ TREE VIEW ══════ -->
+    <div id="treeView" style="display:none;">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">Binary Search Question Tree</div>
+        <p style="font-size:13px; color:var(--text-muted);">
+          15 nodes · 75 clusters · Height 4 · Topic: Binary Search — each edge is one answer cluster's
+          <code style="color:var(--accent2)">next_node_id</code>. Some depth-2/3 nodes are reached by several
+          clusters from several parents (a bolder line = more clusters converge there). Click a node to inspect it.
+        </p>
+      </div>
+      <div id="treeContent">
+        <div class="loading-msg"><div class="spinner"></div>Loading tree…</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const API = 'http://localhost:8000';
+  let currentNodeId = null;
+  let currentDepth = 0;
+  let threshold = 0.65;
+  let vivaPath = [];
+
+  // ── Tab switching ───────────────────────────────────────────────
+  function switchTab(tab) {
+    // Header tabs
+    document.querySelectorAll('.header-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.header-tab')[['viva','test','db','tree'].indexOf(tab)].classList.add('active');
+
+    // Sidebar
+    document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('active'));
+
+    document.getElementById('vivaView').style.display  = tab === 'viva'  ? 'block' : 'none';
+    document.getElementById('testView').style.display  = tab === 'test'  ? 'block' : 'none';
+    document.getElementById('dbView').style.display    = tab === 'db'    ? 'block' : 'none';
+    document.getElementById('treeView').style.display  = tab === 'tree'  ? 'block' : 'none';
+
+    if (tab === 'tree') loadTree();
+    if (tab === 'test') loadTestAnswers();
+  }
+
+  // ── Server status check ────────────────────────────────────────
+  async function checkServer() {
+    try {
+      const r = await fetch(API + '/');
+      if (r.ok) {
+        const data = await r.json();
+        threshold = data.similarity_threshold;
+        document.getElementById('statusDot').classList.add('online');
+        const rerankerNote = data.reranker
+          ? (data.reranker.enabled ? `reranker on (th=${data.reranker.entailment_threshold})` : 'reranker off')
+          : 'reranker unknown — restart server';
+        const llmNote = data.llm_fallback
+          ? (data.llm_fallback.enabled ? `llm fallback on (${data.llm_fallback.model})` : 'llm fallback off')
+          : 'llm fallback unknown — restart server';
+        document.getElementById('statusText').textContent = `Server online · dim=${data.embedding_dim} · ${rerankerNote} · ${llmNote}`;
+        document.getElementById('thresholdDisplay').textContent = threshold;
+        loadCounts();
+        return true;
+      }
+    } catch {}
+    document.getElementById('statusText').textContent = 'Server offline — start uvicorn!';
+    return false;
+  }
+
+  async function loadCounts() {
+    try {
+      const qr = await fetch(API + '/tables/questions'); const qd = await qr.json();
+      document.getElementById('qCount').textContent = qd.total;
+      const cr = await fetch(API + '/tables/answer_clusters'); const cd = await cr.json();
+      document.getElementById('cCount').textContent = cd.total;
+    } catch {}
+  }
+
+  // ── Load root question ─────────────────────────────────────────
+  async function startViva() {
+    document.getElementById('questionBox').innerHTML = `<div class="loading-msg"><div class="spinner"></div>Loading question…</div>`;
+    document.getElementById('answerArea').style.display = 'none';
+    document.getElementById('resultsArea').innerHTML = '';
+    document.getElementById('restartArea').style.display = 'none';
+
+    try {
+      const r = await fetch(API + '/viva/start');
+      const data = await r.json();
+      currentNodeId = data.current_node_id;
+      currentDepth = data.depth;
+      threshold = data.similarity_threshold;
+      vivaPath = [{ depth: data.depth, q: data.question.substring(0, 40) + '…' }];
+      updatePath();
+      renderQuestion({ node_id: data.current_node_id, depth: data.depth, difficulty: data.difficulty, question_text: data.question, num_clusters: data.num_clusters });
+      document.getElementById('answerArea').style.display = 'block';
+      document.getElementById('thresholdDisplay').textContent = threshold;
+    } catch (e) {
+      document.getElementById('questionBox').innerHTML = `<div class="error-msg">⚠️ Could not connect to server at ${API}. Make sure uvicorn is running.</div>`;
+    }
+  }
+
+  function renderQuestion(q) {
+    const isLeaf = !q.question_text;
+    document.getElementById('questionBox').innerHTML = `
+      <div class="question-meta">
+        <span class="badge badge-depth">Depth ${q.depth}</span>
+        ${q.difficulty ? `<span class="badge badge-diff">${q.difficulty}</span>` : ''}
+        ${q.num_clusters !== undefined ? `<span class="badge badge-clusters">${q.num_clusters} clusters</span>` : ''}
+        <span class="badge badge-id">${q.node_id ? q.node_id.split('-')[0] + '…' : ''}</span>
+      </div>
+      <div class="question-text">${q.question_text || '—'}</div>
+    `;
+  }
+
+  // ── Submit answer ──────────────────────────────────────────────
+  async function submitAnswer() {
+    const answer = document.getElementById('answerInput').value.trim();
+    if (!answer) { alert('Please type an answer first.'); return; }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Embedding & matching…';
+
+    document.getElementById('resultsArea').innerHTML = `<div class="loading-msg"><div class="spinner"></div>Computing cosine similarity with all ${5} clusters…</div>`;
+
+    try {
+      const r = await fetch(API + '/viva/answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ node_id: currentNodeId, answer })
+      });
+      const data = await r.json();
+      renderResults(data);
+
+      if (data.next_question) {
+        currentNodeId = data.next_question.node_id;
+        currentDepth = data.next_question.depth;
+        vivaPath.push({ depth: data.next_question.depth, q: data.next_question.question_text.substring(0, 40) + '…' });
+        updatePath();
+      }
+
+      if (!data.next_question || data.viva_complete) {
+        document.getElementById('answerArea').style.display = 'none';
+        document.getElementById('restartArea').style.display = 'block';
+      }
+    } catch (e) {
+      document.getElementById('resultsArea').innerHTML = `<div class="error-msg">⚠️ Error: ${e.message}</div>`;
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '<span>⚡</span> Submit Answer';
+  }
+
+  const CATEGORY_META = {
+    correct: { icon: '✅', label: 'CORRECT', tagClass: 'badge-cat-correct', bannerClass: 'cat-correct' },
+    partial: { icon: '🟡', label: 'PARTIAL', tagClass: 'badge-cat-partial', bannerClass: 'cat-partial' },
+    wrong:   { icon: '❌', label: 'WRONG',   tagClass: 'badge-cat-wrong',   bannerClass: 'cat-wrong' },
+    unknown: { icon: '❔', label: 'UNKNOWN', tagClass: 'badge-cat-unknown', bannerClass: 'cat-unclear' },
+  };
+
+  function renderResults(data) {
+    const scores = data.all_cluster_scores;
+    const best = data.best_match;
+    const maxSim = Math.max(...scores.map(s => s.cosine_similarity));
+
+    // Routing banner
+    let bannerClass = 'miss', bannerIcon = '❌', bannerText = data.routing;
+    if (data.viva_complete) { bannerClass = 'leaf'; bannerIcon = '🏁'; }
+    else if (data.cache_hit) { bannerClass = 'hit'; bannerIcon = '✅'; }
+
+    // Classification banner — separate from routing: routing says where the viva
+    // goes next, classification says whether the answer itself was correct/partial/wrong.
+    let classificationBanner;
+    if (data.answer_category) {
+      const meta = CATEGORY_META[data.answer_category] || CATEGORY_META.unknown;
+      classificationBanner = `
+        <div class="classification-banner ${meta.bannerClass}">
+          ${meta.icon} Classified as ${meta.label}
+          <span class="classification-sub">— matched "${best.label}"</span>
+        </div>`;
+    } else {
+      const guessMeta = CATEGORY_META[best.category] || CATEGORY_META.unknown;
+      classificationBanner = `
+        <div class="classification-banner cat-unclear">
+          ❓ Not confident enough to classify
+          <span class="classification-sub">— closest guess was ${guessMeta.label} ("${best.label}"), but it didn't clear the bar</span>
+        </div>`;
+    }
+
+    // Score rows
+    let scoreRows = '';
+    [...scores].sort((a,b) => b.cosine_similarity - a.cosine_similarity).forEach(sc => {
+      const isBest = sc.cluster_id === best.cluster_id;
+      const pct = (sc.cosine_similarity / maxSim * 100).toFixed(1);
+      const numClass = sc.cosine_similarity >= threshold ? (sc.cosine_similarity >= 0.8 ? 'high' : 'medium') : 'low';
+      const barClass = isBest ? 'is-best' : (sc.cosine_similarity < threshold ? 'below-threshold' : '');
+      const catMeta = CATEGORY_META[sc.category] || CATEGORY_META.unknown;
+      const nli = sc.reranker_scores;
+      const nliLine = nli
+        ? `<div style="font-size:10px; font-family:'JetBrains Mono',monospace; color:var(--text-muted); margin-top:4px;">
+             NLI — entailment <strong style="color:var(--accent3)">${nli.entailment.toFixed(4)}</strong>
+             · contradiction <strong style="color:var(--danger)">${nli.contradiction.toFixed(4)}</strong>
+             · neutral ${nli.neutral.toFixed(4)}
+           </div>`
+        : '';
+      scoreRows += `
+        <div class="score-row">
+          <div class="score-label-wrap">
+            <div class="score-label ${isBest ? 'is-best' : ''}">
+              ${sc.label}
+              <span class="score-cat-tag ${catMeta.tagClass}">${catMeta.label}</span>
+              ${isBest ? '<span class="best-badge">BEST MATCH</span>' : ''}
+            </div>
+            <div class="score-bar-wrap">
+              <div class="score-bar ${barClass}" style="width:${pct}%"></div>
+            </div>
+            ${nliLine}
+          </div>
+          <div class="score-num-wrap">
+            <div class="score-num ${isBest ? 'is-best' : numClass}">${sc.cosine_similarity.toFixed(4)}</div>
+            <div style="font-size:10px; color:var(--text-muted); text-align:right;">${sc.cosine_distance.toFixed(4)} dist</div>
+          </div>
+        </div>`;
+    });
+
+    // Next question block
+    let nextBlock = '';
+    const nextQCard = data.next_question ? `
+        <div class="next-q-card" style="margin-top:12px;">
+          <div class="next-q-label">📍 Next Question (Depth ${data.next_question.depth} · ${data.next_question.difficulty})</div>
+          <div class="next-q-text">${data.next_question.question_text}</div>
+          <button class="btn-continue" onclick="goToNext()">
+            Continue →
+          </button>
+        </div>` : '';
+    if (data.cache_hit && data.next_question && !data.llm_classification) {
+      nextBlock = `
+        <div class="next-q-card">
+          <div class="next-q-label">📍 Next Question (Depth ${data.next_question.depth} · ${data.next_question.difficulty})</div>
+          <div class="next-q-text">${data.next_question.question_text}</div>
+          <button class="btn-continue" onclick="goToNext()">
+            Continue →
+          </button>
+        </div>`;
+    } else if (data.llm_classification) {
+      const lc = data.llm_classification;
+      const catMeta = CATEGORY_META[lc.category] || CATEGORY_META.unknown;
+      const detailBlock = lc.matches_existing_cluster
+        ? `<div class="llm-result-detail"><b>Matched existing saved answer:</b> ${escapeHtml(lc.matched_cluster_label)}</div>
+           <div class="llm-result-detail"><b>Clean wording written for it:</b> "${escapeHtml(lc.canonical_phrasing)}"</div>`
+        : `<div class="llm-result-detail"><b>New saved answer proposed:</b> ${escapeHtml(lc.new_cluster_label)}</div>
+           <div class="llm-result-detail"><b>Example answer:</b> "${escapeHtml(lc.new_cluster_representative_answer)}"</div>`;
+      const nqc = lc.next_question_choice;
+      const nextChoiceBlock = nqc
+        ? `<div class="llm-result-detail"><b>Next question chosen:</b> ${nqc.node_id
+              ? `option ${escapeHtml(nqc.option)} — "${escapeHtml(nqc.question_text)}"`
+              : 'none — the viva ends here'}</div>
+           <div class="llm-result-detail"><b>Why:</b> ${escapeHtml(nqc.reason || '')}</div>`
+        : '';
+      const wb = lc.write_back || {};
+      const writeNoteByAction = {
+        added_phrasing: "✅ Saved — this wording is now stored for next time, so a future answer worded like this will be recognized without another LLM call.",
+        created_cluster: "✅ Saved — a new saved answer was created for this understanding, linked to the next question chosen above, so a future answer like this will be recognized and routed without another LLM call.",
+        skipped_duplicate_phrasing: "ℹ️ Not saved — this wording was close enough to one already on file, so nothing new was added.",
+        skipped_unresolved_label: "⚠️ Not saved — the model named a saved answer that doesn't actually exist at this question.",
+        skipped_writeback_disabled: "⚠️ Not saved — write-back is turned off (USE_LLM_WRITEBACK=false).",
+        write_failed: `❌ Saving failed: ${escapeHtml(wb.error || 'unknown error')}`,
+      };
+      const writeNote = writeNoteByAction[wb.action] || "";
+      nextBlock = `
+        <div class="llm-result">
+          <div class="llm-result-title">🤖 LLM Classification <span class="score-cat-tag ${catMeta.tagClass}">${catMeta.label}</span> <span style="color:var(--text-muted); font-weight:400;">· ${escapeHtml(lc.model)}</span></div>
+          <div class="llm-result-feedback">${escapeHtml(lc.feedback_to_student)}</div>
+          ${detailBlock}
+          ${nextChoiceBlock}
+          <div class="llm-result-reasoning"><b>Reasoning:</b> ${escapeHtml(lc.reasoning)}</div>
+          <div class="llm-result-note">${writeNote}</div>
+        </div>
+        ${nextQCard}
+        ${data.viva_complete ? `<div class="next-q-card" style="margin-top:12px;"><div class="next-q-label" style="color:var(--accent2)">🏁 Viva Complete</div><div class="next-q-text">This branch ends here. Click "Restart Viva" to go again.</div></div>` : ''}`;
+    } else if (data.viva_complete) {
+      nextBlock = `<div class="next-q-card">
+        <div class="next-q-label" style="color:var(--accent2)">🏁 Viva Complete</div>
+        <div class="next-q-text">You've reached a leaf node. In the full system, grading would happen here. Click "Restart Viva" to go again.</div>
+      </div>`;
+    } else if (data.llm_error) {
+      nextBlock = `
+        <div class="llm-stub" style="border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.07);">
+          <div class="llm-stub-title" style="color: var(--danger);">❌ LLM Call Failed</div>
+          <div class="llm-prompt">${escapeHtml(data.llm_error)}</div>
+        </div>`;
+    } else if (!data.cache_hit) {
+      nextBlock = `
+        <div class="llm-stub">
+          <div class="llm-stub-title">⚠️ LLM Would Be Called Here</div>
+          <div class="llm-prompt">Best similarity (${best.cosine_similarity.toFixed(4)}) is below threshold (${threshold}).
+
+In the full system, this would trigger a Claude API call with:
+  Question: "${data.current_question.question_text.substring(0,80)}…"
+  Existing cluster labels: [${scores.map(s => '"' + s.label.substring(0,30) + '…"').join(', ')}]
+  Student answer: "${data.your_answer.substring(0,80)}…"
+
+The LLM would:
+  1. Classify whether the answer fits an existing cluster
+  2. If not, generate a new cluster label + follow-up question
+  3. Write to pending_generations table for future caching
+
+Note: USE_LLM_FALLBACK is off, or this endpoint is running an older build —
+the real call happens automatically once it's enabled (see COMMANDS.txt).</div>
+        </div>`;
+    }
+
+    document.getElementById('resultsArea').innerHTML = `
+      <div class="result-card">
+        ${classificationBanner}
+        <div class="routing-banner ${bannerClass}">${bannerIcon} ${bannerText}</div>
+
+        <div style="margin-bottom:16px;">
+          <div class="scores-title">Embedding Similarity Scores — All ${scores.length} Clusters</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-bottom:12px; display:flex; gap:16px;">
+            <span>Model: <strong style="color:var(--text-dim)">${data.embedding_info.model}</strong></span>
+            <span>Dim: <strong style="color:var(--text-dim)">${data.embedding_info.dimension}</strong></span>
+            <span>Threshold: <strong style="color:var(--warning)">${data.threshold_used}</strong></span>
+          </div>
+          ${scoreRows}
+          <div class="threshold-line">Threshold = ${threshold} — scores above this are cache hits</div>
+        </div>
+
+        <div style="background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:4px;">
+          <div class="scores-title" style="margin-bottom:8px;">Your Answer</div>
+          <div style="font-size:13px; color:var(--text-dim); line-height:1.5; font-style:italic;">"${data.your_answer}"</div>
+        </div>
+
+        ${nextBlock}
+      </div>`;
+
+    // Store next question data for continue button
+    window._nextQuestion = data.next_question;
+  }
+
+  function goToNext() {
+    if (!window._nextQuestion) return;
+    renderQuestion(window._nextQuestion);
+    document.getElementById('answerInput').value = '';
+    document.getElementById('resultsArea').innerHTML = '';
+  }
+
+  function clearAnswer() { document.getElementById('answerInput').value = ''; }
+
+  function restartViva() {
+    vivaPath = [];
+    document.getElementById('pathHistory').innerHTML = '';
+    startViva();
+  }
+
+  function updatePath() {
+    const html = vivaPath.map((p, i) => `
+      ${i > 0 ? '<span class="path-arrow">→</span>' : ''}
+      <div class="path-node ${i === vivaPath.length - 1 ? 'current' : ''}">Depth ${p.depth}</div>
+    `).join('');
+    document.getElementById('pathHistory').innerHTML = html;
+  }
+
+  // ── Database viewer ────────────────────────────────────────────
+  async function loadDb(type, param) {
+    document.getElementById('dbContent').innerHTML = `<div class="loading-msg"><div class="spinner"></div>Fetching data…</div>`;
+    let url, title;
+
+    if (type === 'questions')  { url = '/tables/questions';              title = 'All Question Nodes (15)'; }
+    if (type === 'clusters')   { url = '/tables/answer_clusters';        title = 'All Answer Clusters (75)'; }
+    if (type === 'categories') { url = '/tables/categories';             title = 'Cluster Categories (correct/partial/wrong)'; }
+    if (type === 'phrasings')  { url = '/tables/phrasings';              title = 'Cluster Phrasings (multi-phrasing coverage)'; }
+    if (type === 'depth')      { url = `/tables/questions?depth=${param}`; title = `Depth ${param} Questions`; }
+    if (type === 'raw')        { url = param;                            title = 'Tables'; }
+
+    document.getElementById('dbViewTitle').textContent = title || 'Database';
+
+    try {
+      const r = await fetch(API + url);
+      const data = await r.json();
+      document.getElementById('dbContent').innerHTML = `<div class="json-output">${syntaxHighlight(JSON.stringify(data, null, 2))}</div>`;
+    } catch (e) {
+      document.getElementById('dbContent').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
+    }
+  }
+
+  function syntaxHighlight(json) {
+    return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+      let cls = 'json-num';
+      if (/^"/.test(m)) { cls = /:$/.test(m) ? 'json-key' : 'json-str'; }
+      else if (/true|false/.test(m)) cls = 'json-bool';
+      else if (/null/.test(m)) cls = 'json-null';
+      return `<span class="${cls}">${m}</span>`;
+    });
+  }
+
+  // ── Test answers ───────────────────────────────────────────────
+  async function loadTestAnswers() {
+    try {
+      const r = await fetch(API + '/viva/test-answers');
+      const data = await r.json();
+
+      const html = data.test_answers.map(ta => {
+        const isCorrect = ta.category.includes('CORRECT');
+        const isPartial = ta.category.includes('PARTIAL');
+        const catClass = isCorrect ? 'correct' : isPartial ? 'partial' : 'wrong';
+
+        return `
+          <div class="test-answer-card">
+            <div class="test-answer-cat ${catClass}">${ta.category}</div>
+            <div class="test-answer-expected">Expected: ${ta.expected_cluster}</div>
+            <div class="test-answer-text">${ta.answer}</div>
+            <button class="test-use-btn" onclick="useTestAnswer(${JSON.stringify(ta.answer).replace(/'/g, "&#39;")})">
+              ▶ Use this answer in Viva tab
+            </button>
+          </div>`;
+      }).join('');
+
+      document.getElementById('testAnswersGrid').innerHTML = `
+        <div class="card" style="margin-bottom:4px;">
+          <div class="card-title">Root Question</div>
+          <div style="font-size:14px; font-weight:500; color:var(--text); line-height:1.5;">${data.root_question}</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Node ID: <code style="color:var(--accent2)">${data.root_node_id}</code></div>
+        </div>
+        ${html}`;
+    } catch (e) {
+      document.getElementById('testAnswersGrid').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
+    }
+  }
+
+  function useTestAnswer(answer) {
+    switchTab('viva');
+    // Wait for tab to show, then fill and scroll
+    setTimeout(() => {
+      document.getElementById('answerInput').value = answer;
+      document.getElementById('answerInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('answerInput').focus();
+    }, 100);
+  }
+
+  // ── Tree view — real graph (nodes positioned by depth, edges = cluster.next_node_id) ──
+  const TREE_DEPTH_COLORS = ['#6382ff', '#a78bfa', '#34d399', '#fbbf24', '#f87171'];
+  const TREE_NODE_W = 230, TREE_NODE_H = 118, TREE_COL_GAP = 36, TREE_ROW_GAP = 100;
+  let treeNodesById = {};
+  let treeZoomLevel = 1;
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : String(str);
+    return div.innerHTML;
+  }
+
+  async function loadTree() {
+    document.getElementById('treeContent').innerHTML = `<div class="loading-msg"><div class="spinner"></div>Loading tree structure…</div>`;
+    try {
+      const r = await fetch(API + '/tables/tree');
+      const data = await r.json();
+      renderTreeGraph(data);
+    } catch (e) {
+      document.getElementById('treeContent').innerHTML = `<div class="error-msg">⚠️ ${e.message}</div>`;
+    }
+  }
+
+  function renderTreeGraph(data) {
+    const depths = Object.keys(data.tree).map(k => parseInt(k.split('_')[1])).sort((a, b) => a - b);
+    const nodesByDepth = {};
+    treeNodesById = {};
+    depths.forEach(d => {
+      nodesByDepth[d] = data.tree['depth_' + d];
+      nodesByDepth[d].forEach(n => { treeNodesById[n.node_id] = n; });
+    });
+
+    // Barycenter ordering per row, so child nodes line up under the parents that route to them
+    const orderIndex = {};
+    const rowWidth = {};
+    depths.forEach((d, di) => {
+      const rowNodes = nodesByDepth[d];
+      if (di === 0) {
+        rowNodes.forEach((n, i) => { orderIndex[n.node_id] = i; });
+      } else {
+        const prevDepth = depths[di - 1];
+        const parentIdxMap = {};
+        nodesByDepth[prevDepth].forEach(pn => {
+          pn.clusters.forEach(c => {
+            if (c.next_node_id) {
+              (parentIdxMap[c.next_node_id] = parentIdxMap[c.next_node_id] || []).push(orderIndex[pn.node_id]);
+            }
+          });
+        });
+        const withBary = rowNodes.map((n, i) => {
+          const parents = parentIdxMap[n.node_id];
+          const bary = (parents && parents.length)
+            ? parents.reduce((a, b) => a + b, 0) / parents.length
+            : i + 1000;
+          return { n, bary, i };
+        });
+        withBary.sort((a, b) => a.bary - b.bary || a.i - b.i);
+        withBary.forEach((item, idx) => { orderIndex[item.n.node_id] = idx; });
+      }
+      rowWidth[d] = rowNodes.length * TREE_NODE_W + Math.max(0, rowNodes.length - 1) * TREE_COL_GAP;
+    });
+
+    const maxRowWidth = Math.max(...Object.values(rowWidth));
+    const positions = {};
+    depths.forEach(d => {
+      const offsetX = (maxRowWidth - rowWidth[d]) / 2;
+      nodesByDepth[d].forEach(n => {
+        const idx = orderIndex[n.node_id];
+        const x = offsetX + idx * (TREE_NODE_W + TREE_COL_GAP);
+        const y = d * (TREE_NODE_H + TREE_ROW_GAP);
+        positions[n.node_id] = { x, y, cx: x + TREE_NODE_W / 2, top: y, bottom: y + TREE_NODE_H };
+      });
+    });
+
+    const canvasW = maxRowWidth;
+    const canvasH = depths.length * (TREE_NODE_H + TREE_ROW_GAP) - TREE_ROW_GAP;
+
+    let edgesSvg = '';
+    depths.forEach(d => {
+      if (d === depths[depths.length - 1]) return;
+      const color = TREE_DEPTH_COLORS[d % TREE_DEPTH_COLORS.length];
+      nodesByDepth[d].forEach(n => {
+        const from = positions[n.node_id];
+        n.clusters.forEach(c => {
+          if (!c.next_node_id || !positions[c.next_node_id]) return;
+          const to = positions[c.next_node_id];
+          const midY = (from.bottom + to.top) / 2;
+          edgesSvg += `<path class="tree-edge" data-from="${n.node_id}" data-to="${c.next_node_id}"
+            d="M ${from.cx} ${from.bottom} C ${from.cx} ${midY}, ${to.cx} ${midY}, ${to.cx} ${to.top}"
+            stroke="${color}" fill="none"><title>${escapeHtml(c.label)}${c.hit_count ? ' · ' + c.hit_count + ' hits' : ''}</title></path>`;
+        });
+      });
+    });
+
+    let nodesHtml = '';
+    depths.forEach(d => {
+      const isLeafRow = d === depths[depths.length - 1];
+      const color = TREE_DEPTH_COLORS[d % TREE_DEPTH_COLORS.length];
+      nodesByDepth[d].forEach(n => {
+        const p = positions[n.node_id];
+        nodesHtml += `
+          <div class="tree-node ${n.is_root ? 'is-root' : ''} ${isLeafRow ? 'is-leaf' : ''}"
+               style="left:${p.x}px; top:${p.y}px; width:${TREE_NODE_W}px; height:${TREE_NODE_H}px; border-color:${color}66;"
+               onclick="selectTreeNode('${n.node_id}')" id="tnode-${n.node_id}">
+            <div class="tree-node-top">
+              <span class="badge badge-diff">${n.difficulty || 'N/A'}</span>
+              ${n.is_root ? '<span class="badge badge-clusters">ROOT</span>' : ''}
+              ${isLeafRow ? '<span class="badge badge-leaf">LEAF</span>' : ''}
+            </div>
+            <div class="tree-node-q">${escapeHtml(n.question_text)}</div>
+            <div class="tree-node-foot">${n.clusters.length} clusters · depth ${d}</div>
+          </div>`;
+      });
+    });
+
+    treeZoomLevel = 1;
+    document.getElementById('treeContent').innerHTML = `
+      <div class="tree-graph-toolbar">
+        <div class="tree-legend">
+          ${depths.map(d => `<span class="legend-item"><span class="legend-dot" style="background:${TREE_DEPTH_COLORS[d % TREE_DEPTH_COLORS.length]}"></span>Depth ${d}</span>`).join('')}
+        </div>
+        <div class="tree-zoom-controls">
+          <button class="db-btn" onclick="treeZoom(-0.15)">−</button>
+          <span id="treeZoomLabel" style="font-size:12px; color:var(--text-muted); width:44px; text-align:center; display:inline-block;">100%</span>
+          <button class="db-btn" onclick="treeZoom(0.15)">+</button>
+          <button class="db-btn" onclick="treeZoom(0)">Reset</button>
+        </div>
+      </div>
+      <div class="tree-graph-viewport" id="treeViewport">
+        <div class="tree-graph-canvas" id="treeCanvas" style="width:${canvasW}px; height:${canvasH}px;">
+          <svg class="tree-edges-svg" width="${canvasW}" height="${canvasH}" viewBox="0 0 ${canvasW} ${canvasH}">
+            ${edgesSvg}
+          </svg>
+          ${nodesHtml}
+        </div>
+      </div>
+      <div class="tree-detail-panel" id="treeDetailPanel">
+        <div class="scores-title">Click any node above to inspect its routing clusters</div>
+      </div>`;
+  }
+
+  function selectTreeNode(nodeId) {
+    document.querySelectorAll('.tree-node').forEach(el => el.classList.remove('active', 'dim'));
+    document.querySelectorAll('.tree-edge').forEach(el => el.classList.remove('active', 'dim'));
+
+    const connectedIds = new Set([nodeId]);
+    document.querySelectorAll('.tree-edge').forEach(el => {
+      if (el.dataset.from === nodeId || el.dataset.to === nodeId) {
+        el.classList.add('active');
+        connectedIds.add(el.dataset.from);
+        connectedIds.add(el.dataset.to);
+      } else {
+        el.classList.add('dim');
+      }
+    });
+    document.querySelectorAll('.tree-node').forEach(el => {
+      const id = el.id.replace('tnode-', '');
+      if (id === nodeId) el.classList.add('active');
+      else if (!connectedIds.has(id)) el.classList.add('dim');
+    });
+
+    const n = treeNodesById[nodeId];
+    if (!n) return;
+    const clusterRows = n.clusters.map(c => {
+      const catMeta = CATEGORY_META[c.category] || CATEGORY_META.unknown;
+      return `
+      <div class="tree-detail-cluster cat-${c.category}">
+        <div class="tree-detail-cluster-label">${escapeHtml(c.label)} <span class="score-cat-tag ${catMeta.tagClass}">${catMeta.label}</span></div>
+        <div class="tree-detail-cluster-next">${c.next_node_id ? '→ ' + escapeHtml(c.next_question_preview) : '⛔ Leaf — end of viva'}</div>
+        <div class="tree-detail-cluster-hits">${c.hit_count} hit${c.hit_count === 1 ? '' : 's'}</div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('treeDetailPanel').innerHTML = `
+      <div class="question-meta" style="margin-bottom:10px;">
+        <span class="badge badge-depth">Depth ${n.depth}</span>
+        <span class="badge badge-diff">${n.difficulty || 'N/A'}</span>
+        ${n.is_root ? '<span class="badge badge-clusters">ROOT</span>' : ''}
+        <span class="badge badge-id">${n.node_id.split('-')[0]}…</span>
+      </div>
+      <div class="question-text" style="font-size:15px; margin-bottom:14px;">${escapeHtml(n.question_text)}</div>
+      <div class="scores-title">Outgoing Clusters (${n.clusters.length})</div>
+      <div class="tree-detail-clusters-grid">${clusterRows}</div>`;
+  }
+
+  function treeZoom(delta) {
+    treeZoomLevel = delta === 0 ? 1 : Math.min(1.6, Math.max(0.4, treeZoomLevel + delta));
+    const canvas = document.getElementById('treeCanvas');
+    if (canvas) canvas.style.transform = `scale(${treeZoomLevel})`;
+    const label = document.getElementById('treeZoomLabel');
+    if (label) label.textContent = Math.round(treeZoomLevel * 100) + '%';
+  }
+
+  // ── Init ───────────────────────────────────────────────────────
+  (async () => {
+    const ok = await checkServer();
+    if (ok) startViva();
+    else {
+      document.getElementById('questionBox').innerHTML = `
+        <div class="error-msg">
+          ⚠️ <div>
+            <strong>Server is not running.</strong><br>
+            Open a terminal and run:<br>
+            <code style="font-family:'JetBrains Mono',monospace; font-size:12px; background:rgba(0,0,0,0.3); padding:4px 8px; border-radius:4px; display:inline-block; margin-top:6px;">
+              cd backend &amp;&amp; set OMP_NUM_THREADS=1 &amp;&amp; python -m uvicorn main:app --port 8000
+            </code><br>
+            Then refresh this page.
+          </div>
+        </div>`;
+    }
+  })();
+</script>
+</body>
+</html>
